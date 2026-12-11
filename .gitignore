@@ -1,0 +1,33 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+local.properties
+**/local.properties
+*.properties
+!gradle.properties
+!gradle-wrapper.properties
+
+# Builds and IDE state
+.gradle/
+build/
+**/build/
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+
+# Android artifacts
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Termux and Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Logs and local recordings
+*.log
+recordings/
