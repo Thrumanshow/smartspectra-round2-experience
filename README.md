@@ -22,9 +22,9 @@ Antes de implementar, completa una sola frase:
 
 La aplicación no debe limitarse a mostrar una métrica. La señal debe modificar una regla, una guía, un objeto, una pausa, un aviso o una decisión dentro de la experiencia.
 
-## Estado inicial
+## Estado actual del repositorio
 
-Este repositorio contiene scripts de preparación para Termux y controles de seguridad. La integración Android o Electron se agregará después de fijar la experiencia, el flujo de consentimiento y el plan de demo.
+Este repositorio incluye la máquina de estado de Lumen Pause (`src/lumen-pause-state.mjs`), su prueba unitaria (`src/lumen-pause-state.test.mjs`), la vista de prueba en `sandbox/` (con respaldo simulado explícito y consentimiento visible), la estructura base de `electron/` y los scripts de verificación en `scripts/`. La conexión con señal en vivo de SmartSpectra se integra a través del puente definido y mantiene explícito cuándo la sesión usa simulación o señal conectada.
 
 ## Preparación en Termux
 
