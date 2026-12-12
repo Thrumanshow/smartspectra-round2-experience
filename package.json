@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:experience": "node src/lumen-pause-state.test.mjs"
-  }
+    "test:experience": "node src/lumen-pause-state.test.mjs",
+    "test:adapter": "bash scripts/test-adapter.sh",
+    "verify:electron": "bash scripts/verify-electron-structure.sh",
+    "start:electron": "electron ."
+  },
+  "main": "electron/main.mjs"
 }
