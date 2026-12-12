@@ -18,7 +18,7 @@ El repositorio anterior `smart-spectra-hormigas-edge` queda separado como labora
 
 Antes de implementar, completa una sola frase:
 
-> Cuando [persona] está en [situación], la señal [señal SmartSpectra] cambia [respuesta visible] para ayudarle a [resultado].
+> Cuando una persona está concentrada frente a una pantalla y acumula fatiga visual o tensión, la señal de SmartSpectra (respiración y parpadeo) cambia el ritmo y la intensidad visual de Lumen Pause para ayudarle a tomar una pausa breve y recuperar la atención.
 
 La aplicación no debe limitarse a mostrar una métrica. La señal debe modificar una regla, una guía, un objeto, una pausa, un aviso o una decisión dentro de la experiencia.
 

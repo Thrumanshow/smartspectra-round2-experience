@@ -54,16 +54,29 @@ const simulation = {
 };
 
 function renderModeBadge() {
-  if (!ui.modeBadge) {
-    return;
-  }
+  const consentLabel = document.querySelector("#consent-text");
 
   if (simulation.usingBridge) {
-    ui.modeBadge.textContent = `Modo: ${bridge.mode ?? "real"}`;
+    if (ui.modeBadge) {
+      ui.modeBadge.textContent = `Modo: ${bridge.mode ?? "real"}`;
+    }
+    if (consentLabel) {
+      consentLabel.textContent = "Entiendo que esta sesión usa el puente de señal conectado y acepto iniciar la pausa.";
+    }
   } else if (hasRealBridge) {
-    ui.modeBadge.textContent = "Modo: puente listo";
+    if (ui.modeBadge) {
+      ui.modeBadge.textContent = "Modo: puente listo";
+    }
+    if (consentLabel) {
+      consentLabel.textContent = "Entiendo que el puente está disponible y que si no hay señal activa se usará respaldo simulado; acepto iniciar.";
+    }
   } else {
-    ui.modeBadge.textContent = "Modo: simulado";
+    if (ui.modeBadge) {
+      ui.modeBadge.textContent = "Modo: simulado";
+    }
+    if (consentLabel) {
+      consentLabel.textContent = "Entiendo que esta demostración usa una señal simulada y acepto iniciar la pausa.";
+    }
   }
 }
 
