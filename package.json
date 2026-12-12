@@ -1,0 +1,8 @@
+{
+  "name": "smartspectra-round2-experience",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:experience": "node src/lumen-pause-state.test.mjs"
+  }
+}
