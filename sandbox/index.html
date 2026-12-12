@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <title>Lumen Pause</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="hero">
+      <div class="product-row">
+        <p class="eyebrow">LUMEN PAUSE</p>
+        <span id="mode-badge" class="mode-badge">Modo demostración</span>
+      </div>
+
+      <h1>Una pausa visual que sigue tu respiración.</h1>
+
+      <p class="intro">
+        La experiencia adapta su ritmo cuando la señal está lista.
+        En esta vista la señal es simulada para probar la interfaz.
+      </p>
+    </section>
+
+    <section class="pause-card" aria-live="polite">
+      <div class="status-row">
+        <span id="status-dot" class="status-dot"></span>
+        <span id="status-label">Preparando señal</span>
+      </div>
+
+      <div id="visual-scene" class="visual-scene state-preparing">
+        <div class="orb orb-one"></div>
+        <div class="orb orb-two"></div>
+        <div class="orb orb-three"></div>
+        <p id="scene-message">Mira la cámara y espera una señal estable.</p>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <span class="metric-label">Respiración</span>
+          <strong id="breath-value">--</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Parpadeo</span>
+          <strong id="blink-value">--</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Tiempo</span>
+          <strong id="elapsed-value">0 s</strong>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="consent">
+          <input id="consent-checkbox" type="checkbox">
+          <span>Entiendo que esta demostración usa una señal simulada.</span>
+        </label>
+
+        <div class="button-row">
+          <button id="start-button" class="primary" disabled>
+            Iniciar pausa
+          </button>
+          <button id="pause-button" disabled>
+            Pausar
+          </button>
+          <button id="stop-button" disabled>
+            Detener
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <details class="debug-panel">
+      <summary>Mostrar diagnóstico de desarrollo</summary>
+      <div class="debug-grid">
+        <div>
+          <span class="debug-label">Estado interno</span>
+          <code id="state-value">preparando</code>
+        </div>
+        <div>
+          <span class="debug-label">Movimiento interno</span>
+          <code id="motion-value">neutral</code>
+        </div>
+        <div>
+          <span class="debug-label">Tempo</span>
+          <code id="tempo-value">0</code>
+        </div>
+        <div>
+          <span class="debug-label">Contraste</span>
+          <code id="contrast-value">0.6</code>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
