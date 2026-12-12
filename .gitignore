@@ -31,3 +31,6 @@ __pycache__/
 # Logs and local recordings
 *.log
 recordings/
+
+# Node dependencies
+node_modules/

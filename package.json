@@ -8,5 +8,11 @@
     "verify:electron": "bash scripts/verify-electron-structure.sh",
     "start:electron": "electron ."
   },
-  "main": "electron/main.mjs"
+  "main": "electron/main.mjs",
+  "dependencies": {
+    "@smartspectra/node-sdk": "^3.5.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
 }
