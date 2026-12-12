@@ -30,6 +30,15 @@ const labels = {
   still: "quieto"
 };
 
+const bridge = typeof window !== "undefined" ? window.lumenPauseBridge : undefined;
+const hasRealBridge = Boolean(
+  bridge &&
+  typeof bridge.start === "function" &&
+  typeof bridge.stop === "function" &&
+  typeof bridge.onSignal === "function" &&
+  typeof bridge.onStatus === "function"
+);
+
 const simulation = {
   running: false,
   paused: false,
@@ -38,12 +47,30 @@ const simulation = {
   elapsedSeconds: 0,
   breathPhase: 0.5,
   blinkDetected: false,
-  signalStable: false
+  signalStable: false,
+  breathingRate: 0,
+  usingBridge: false,
+  bridgeError: ""
 };
+
+function renderModeBadge() {
+  if (!ui.modeBadge) {
+    return;
+  }
+
+  if (simulation.usingBridge) {
+    ui.modeBadge.textContent = `Modo: ${bridge.mode ?? "real"}`;
+  } else if (hasRealBridge) {
+    ui.modeBadge.textContent = "Modo: puente listo";
+  } else {
+    ui.modeBadge.textContent = "Modo: simulado";
+  }
+}
 
 function render() {
   const state = getLumenPauseState(simulation);
 
+  renderModeBadge();
   ui.state.textContent = labels[state.screen] ?? state.screen;
   ui.motion.textContent = labels[state.motion] ?? state.motion;
   ui.tempo.textContent = state.tempo;
@@ -58,7 +85,8 @@ function render() {
 
   if (state.screen === "preparing") {
     ui.status.textContent = "Preparando señal";
-    ui.message.textContent = "Mira la cámara y espera una señal estable.";
+    ui.message.textContent = simulation.bridgeError
+      || "Mira la cámara y espera una señal estable.";
     ui.dot.className = "status-dot";
     ui.breath.textContent = "--";
   } else if (state.screen === "active") {
@@ -67,7 +95,7 @@ function render() {
       ? "La escena baja su intensidad mientras descansas la mirada."
       : "Sigue el movimiento suave de la escena con tu respiración.";
     ui.dot.className = "status-dot active";
-    ui.breath.textContent = `${Math.round(6 + simulation.breathPhase * 4)} ciclos/min`;
+    ui.breath.textContent = simulation.usingBridge && simulation.breathingRate > 0 ? `${Math.round(simulation.breathingRate)} ciclos/min` : `${Math.round(6 + simulation.breathPhase * 4)} ciclos/min`;
   } else if (state.screen === "paused") {
     ui.status.textContent = "Pausa detenida";
     ui.message.textContent = "Puedes continuar o detener la experiencia.";
@@ -90,7 +118,7 @@ function render() {
   ui.pause.textContent = simulation.paused ? "Continuar" : "Pausar";
 }
 
-function resetSimulation() {
+function resetSimulationState() {
   simulation.running = true;
   simulation.paused = false;
   simulation.stopped = false;
@@ -99,6 +127,157 @@ function resetSimulation() {
   simulation.breathPhase = 0.5;
   simulation.blinkDetected = false;
   simulation.signalStable = false;
+  simulation.breathingRate = 0;
+  simulation.bridgeError = "";
+}
+
+function applySignalPayload(signal = {}) {
+  if (!signal || typeof signal !== "object" || !simulation.running || simulation.stopped) {
+    return;
+  }
+
+  if (typeof signal.signalStable === "boolean") {
+    simulation.signalStable = signal.signalStable;
+  } else if (typeof signal.stable === "boolean") {
+    simulation.signalStable = signal.stable;
+  }
+
+  if (typeof signal.breathPhase === "number" && Number.isFinite(signal.breathPhase)) {
+    simulation.breathPhase = Math.max(0, Math.min(1, signal.breathPhase));
+  }
+
+  if (typeof signal.blinkDetected === "boolean") {
+    simulation.blinkDetected = signal.blinkDetected;
+  } else if (typeof signal.blink === "boolean") {
+    simulation.blinkDetected = signal.blink;
+  }
+
+  if (typeof signal.breathingRate === "number" && Number.isFinite(signal.breathingRate) && signal.breathingRate >= 0) {
+    simulation.breathingRate = signal.breathingRate;
+  }
+
+  if (typeof signal.elapsedSeconds === "number" && Number.isFinite(signal.elapsedSeconds)) {
+    simulation.elapsedSeconds = Math.max(0, signal.elapsedSeconds);
+  }
+
+  render();
+}
+
+function applyStatusPayload(status = {}) {
+  if (!status || typeof status !== "object") {
+    return;
+  }
+
+  if (typeof status.signalStable === "boolean") {
+    simulation.signalStable = status.signalStable;
+  }
+
+  if (status.type === "started") {
+    simulation.running = true;
+    simulation.stopped = false;
+    simulation.usingBridge = true;
+    simulation.bridgeError = "";
+  } else if (status.type === "processing") {
+    simulation.running = true;
+    simulation.stopped = false;
+  } else if (status.type === "validation") {
+    if (typeof status.hint === "string" && status.hint.trim()) {
+      simulation.bridgeError = status.hint.trim();
+    }
+  } else if (status.type === "stopped") {
+    simulation.stopped = true;
+    simulation.running = false;
+    simulation.usingBridge = false;
+  } else if (status.type === "error") {
+    simulation.bridgeError = typeof status.message === "string" && status.message ? status.message : "Error en SmartSpectra.";
+  }
+
+  if (status.phase === "preparing") {
+    simulation.running = true;
+    simulation.stopped = false;
+    simulation.signalStable = false;
+  } else if (status.phase === "active") {
+    simulation.running = true;
+    simulation.stopped = false;
+    simulation.signalStable = true;
+  } else if (status.phase === "finished" || status.phase === "stopped") {
+    simulation.stopped = true;
+    simulation.running = false;
+  }
+
+  if (typeof status.error === "string" && status.error.length > 0) {
+    simulation.bridgeError = status.error;
+  } else if (typeof status.message === "string" && status.message.length > 0 && status.type !== "error") {
+    simulation.bridgeError = status.message;
+  }
+
+  render();
+}
+
+let unbindSignal = null;
+let unbindStatus = null;
+
+function bindBridgeListeners() {
+  if (!hasRealBridge) {
+    return;
+  }
+
+  if (typeof unbindSignal === "function") {
+    unbindSignal();
+    unbindSignal = null;
+  }
+
+  if (typeof unbindStatus === "function") {
+    unbindStatus();
+    unbindStatus = null;
+  }
+
+  unbindSignal = bridge.onSignal(applySignalPayload);
+  unbindStatus = bridge.onStatus(applyStatusPayload);
+}
+
+async function handleStart() {
+  if (!ui.consent.checked || simulation.running) {
+    return;
+  }
+
+  resetSimulationState();
+
+  if (hasRealBridge) {
+    bindBridgeListeners();
+    try {
+      await bridge.start();
+      simulation.usingBridge = true;
+    } catch (err) {
+      simulation.usingBridge = false;
+      simulation.bridgeError = err instanceof Error && err.message
+        ? err.message
+        : "No se pudo iniciar el puente nativo; usando simulación local.";
+    }
+  } else {
+    simulation.usingBridge = false;
+  }
+
+  render();
+}
+
+async function handleStop() {
+  simulation.stopped = true;
+  simulation.running = false;
+  render();
+
+  if (hasRealBridge && simulation.usingBridge) {
+    try {
+      await bridge.stop();
+    } catch (err) {
+      simulation.bridgeError = err instanceof Error && err.message
+        ? err.message
+        : "Error al detener la sesión en el puente nativo.";
+      render();
+    }
+  }
+
+  simulation.usingBridge = false;
   render();
 }
 
@@ -110,21 +289,23 @@ function tick() {
   simulation.elapsedSeconds =
     (performance.now() - simulation.startedAt) / 1000;
 
-  simulation.signalStable = simulation.elapsedSeconds >= 2;
-
-  const elapsed = simulation.elapsedSeconds;
-  simulation.breathPhase = (Math.sin(elapsed * 1.8) + 1) / 2;
-  simulation.blinkDetected = Math.floor(elapsed) % 8 === 5;
+  if (!simulation.usingBridge) {
+    simulation.signalStable = simulation.elapsedSeconds >= 2;
+    const elapsed = simulation.elapsedSeconds;
+    simulation.breathPhase = (Math.sin(elapsed * 1.8) + 1) / 2;
+    simulation.blinkDetected = Math.floor(elapsed) % 8 === 5;
+  }
 
   if (simulation.elapsedSeconds >= 90) {
     simulation.stopped = true;
+    simulation.running = false;
   }
 
   render();
 }
 
 ui.consent.addEventListener("change", render);
-ui.start.addEventListener("click", resetSimulation);
+ui.start.addEventListener("click", handleStart);
 
 ui.pause.addEventListener("click", () => {
   simulation.paused = !simulation.paused;
@@ -137,11 +318,11 @@ ui.pause.addEventListener("click", () => {
   render();
 });
 
-ui.stop.addEventListener("click", () => {
-  simulation.stopped = true;
-  simulation.running = false;
-  render();
-});
+ui.stop.addEventListener("click", handleStop);
+
+if (hasRealBridge) {
+  bindBridgeListeners();
+}
 
 setInterval(tick, 250);
 render();
