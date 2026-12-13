@@ -281,25 +281,21 @@ async function handleStart() {
   render();
 }
 
-async function handleStop() {
-  simulation.stopped = true;
-  simulation.running = false;
-  render();
-
-  if (hasRealBridge && simulation.usingBridge) {
-    try {
-      await bridge.stop();
-    } catch (err) {
-      simulation.bridgeError = err instanceof Error && err.message
-        ? err.message
-        : "Error al detener la sesión en el puente nativo.";
-      render();
+  async function handleStop() {
+    const stopBridge = hasRealBridge && simulation.usingBridge && !simulation.pausedBridge;
+    simulation.stopped = true;
+    simulation.paused = false;
+    simulation.pausedBridge = false;
+    simulation.running = false;
+    render();
+    if (stopBridge) {
+      try { await bridge.stop(); } catch (e) {
+        simulation.bridgeError = (e && e.message) || "Error al detener la sesión.";
+      }
     }
+    simulation.usingBridge = false;
+    render();
   }
-
-  simulation.usingBridge = false;
-  render();
-}
 
 function tick() {
   if (!simulation.running || simulation.stopped || simulation.paused) {
@@ -327,16 +323,32 @@ function tick() {
 ui.consent.addEventListener("change", render);
 ui.start.addEventListener("click", handleStart);
 
-ui.pause.addEventListener("click", () => {
-  simulation.paused = !simulation.paused;
-
-  if (!simulation.paused) {
-    simulation.startedAt =
-      performance.now() - simulation.elapsedSeconds * 1000;
-  }
-
-  render();
-});
+  ui.pause.addEventListener("click", async () => {
+    if (!simulation.running || simulation.stopped) return;
+    if (!simulation.paused) {
+      simulation.paused = true;
+      simulation.signalStable = false;
+      render();
+      if (hasRealBridge && simulation.usingBridge) {
+        try { await bridge.stop(); simulation.pausedBridge = true; } catch (e) {
+          simulation.bridgeError = (e && e.message) || "No se pudo liberar la cámara.";
+        }
+        render();
+      }
+      return;
+    }
+    simulation.paused = false;
+    simulation.startedAt = performance.now() - simulation.elapsedSeconds * 1000;
+    if (hasRealBridge && simulation.pausedBridge) {
+      simulation.pausedBridge = false;
+      bindBridgeListeners();
+      try { await bridge.start(); simulation.usingBridge = true; simulation.bridgeError = ""; } catch (e) {
+        simulation.usingBridge = false;
+        simulation.bridgeError = (e && e.message) || "No se pudo reanudar la cámara.";
+      }
+    }
+    render();
+  });
 
 ui.stop.addEventListener("click", handleStop);
 
