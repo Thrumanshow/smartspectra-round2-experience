@@ -65,10 +65,10 @@ function renderModeBadge() {
     }
   } else if (hasRealBridge) {
     if (ui.modeBadge) {
-      ui.modeBadge.textContent = "Modo: puente listo";
+      ui.modeBadge.textContent = bridge.mode === "real" ? "Modo: real · listo" : "Modo: puente listo";
     }
     if (consentLabel) {
-      consentLabel.textContent = "Entiendo que el puente está disponible y que si no hay señal activa se usará respaldo simulado; acepto iniciar.";
+      consentLabel.textContent = bridge.fallback === false ? "Entiendo que la app usará la cámara frontal de este dispositivo para medir mi respiración y mi parpadeo con SmartSpectra, y acepto iniciar la pausa." : "Entiendo que el puente está disponible y que si no hay señal activa se usará respaldo simulado; acepto iniciar.";
     }
   } else {
     if (ui.modeBadge) {
@@ -116,7 +116,7 @@ function render() {
     ui.breath.textContent = "--";
   } else {
     ui.status.textContent = "Pausa finalizada";
-    ui.message.textContent = "La pausa terminó. Tú decides cuándo volver.";
+    ui.message.textContent = simulation.fatalError || "La pausa terminó. Tú decides cuándo volver.";
     ui.dot.className = "status-dot finished";
     ui.breath.textContent = "--";
   }
@@ -132,6 +132,7 @@ function render() {
 }
 
 function resetSimulationState() {
+  simulation.fatalError = "";
   simulation.running = true;
   simulation.paused = false;
   simulation.stopped = false;
@@ -194,7 +195,7 @@ function applyStatusPayload(status = {}) {
     simulation.running = true;
     simulation.stopped = false;
   } else if (status.type === "validation") {
-    if (typeof status.hint === "string" && status.hint.trim()) {
+    if (typeof status.hint === "string") {
       simulation.bridgeError = status.hint.trim();
     }
   } else if (status.type === "stopped") {
@@ -202,6 +203,7 @@ function applyStatusPayload(status = {}) {
     simulation.running = false;
     simulation.usingBridge = false;
   } else if (status.type === "error") {
+    simulation.fatalError = typeof status.message === "string" ? status.message : "Error en SmartSpectra.";
     simulation.bridgeError = typeof status.message === "string" && status.message ? status.message : "Error en SmartSpectra.";
   }
 
@@ -266,6 +268,11 @@ async function handleStart() {
       simulation.bridgeError = err instanceof Error && err.message
         ? err.message
         : "No se pudo iniciar el puente nativo; usando simulación local.";
+      if (bridge.fallback === false) {
+        simulation.running = false;
+        simulation.stopped = true;
+        simulation.fatalError = simulation.bridgeError;
+      }
     }
   } else {
     simulation.usingBridge = false;
@@ -335,6 +342,21 @@ ui.stop.addEventListener("click", handleStop);
 
 if (hasRealBridge) {
   bindBridgeListeners();
+}
+
+const forgetKeyButton = document.querySelector("#forget-key-button");
+if (forgetKeyButton && hasRealBridge && typeof bridge.forgetKey === "function") {
+  forgetKeyButton.style.display = "";
+  forgetKeyButton.addEventListener("click", async () => {
+    try {
+      await bridge.forgetKey();
+      simulation.bridgeError = "Clave de Presage borrada de este dispositivo.";
+      simulation.fatalError = simulation.bridgeError;
+    } catch (err) {
+      simulation.bridgeError = "No se pudo borrar la clave.";
+    }
+    render();
+  });
 }
 
 setInterval(tick, 250);

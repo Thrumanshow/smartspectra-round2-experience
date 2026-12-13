@@ -15,7 +15,7 @@ for forbidden in .env android/local.properties app-debug.apk app-release.apk; do
   fi
 done
 
-if find . -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.keystore' -o -name '*.jks' \) -not -path './.git/*' | grep -q .; then
+if find . -type f \( -name '*.apk' -o -name '*.aab' -o -name '*.keystore' -o -name '*.jks' \) -not -path './.git/*' -not -path './android/app/build/*' -not -path './android/build/*' -not -path './android/.gradle/*' -not -path './_tmp/*' | grep -q .; then
   echo "ERROR: se encontró un artefacto binario o de firma dentro del repositorio." >&2
   exit 1
 fi

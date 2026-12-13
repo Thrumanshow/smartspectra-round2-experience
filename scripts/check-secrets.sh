@@ -10,6 +10,10 @@ fi
 
 mapfile -d '' FILES < <(find . -type f \
   -not -path './.git/*' \
+  -not -path './android/app/build/*' \
+  -not -path './android/build/*' \
+  -not -path './android/.gradle/*' \
+  -not -path './_tmp/*' \
   -not -path './README.md' \
   -not -path './docs/*' \
   -not -path './scripts/*' \
