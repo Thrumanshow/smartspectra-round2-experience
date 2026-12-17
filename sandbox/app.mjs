@@ -89,6 +89,10 @@ function render() {
   ui.tempo.textContent = state.tempo;
   ui.contrast.textContent = state.contrast;
   ui.elapsed.textContent = `${Math.floor(simulation.elapsedSeconds)} s`;
+  const rawNode = document.querySelector("#sdk-raw-value");
+  if (rawNode) {
+    rawNode.textContent = simulation.signalCount ? "muestras " + simulation.signalCount + " · tasa " + Number(simulation.rawRate || 0).toFixed(1) + " · confianza " + Number(simulation.rawConfidence || 0).toFixed(2) + " · estable " + (simulation.rawStable ? "si" : "no") + " · parpadeos " + (simulation.blinkTotal ?? 0) + " · aviso: " + (simulation.bridgeError || "ninguno") : "sin datos del SDK";
+  }
 
   ui.scene.className = `visual-scene state-${state.screen}`;
 
@@ -108,7 +112,7 @@ function render() {
       ? "La escena baja su intensidad mientras descansas la mirada."
       : "Sigue el movimiento suave de la escena con tu respiración.";
     ui.dot.className = "status-dot active";
-    ui.breath.textContent = simulation.usingBridge && simulation.breathingRate > 0 ? `${Math.round(simulation.breathingRate)} ciclos/min` : `${Math.round(6 + simulation.breathPhase * 4)} ciclos/min`;
+    ui.breath.textContent = simulation.usingBridge && simulation.breathingRate > 0 ? `${Math.round(simulation.breathingRate)} ciclos/min` : (hasRealBridge ? "--" : `${Math.round(6 + simulation.breathPhase * 4)} ciclos/min`);
   } else if (state.screen === "paused") {
     ui.status.textContent = "Pausa detenida";
     ui.message.textContent = "Puedes continuar o detener la experiencia.";
@@ -132,6 +136,8 @@ function render() {
 }
 
 function resetSimulationState() {
+  simulation.awaitingStart = hasRealBridge;
+  simulation.signalCount = 0;
   simulation.fatalError = "";
   simulation.running = true;
   simulation.paused = false;
@@ -146,6 +152,13 @@ function resetSimulationState() {
 }
 
 function applySignalPayload(signal = {}) {
+  if (signal && typeof signal === "object") {
+    simulation.signalCount = (simulation.signalCount || 0) + 1;
+    simulation.rawRate = signal.breathingRate;
+    simulation.rawConfidence = signal.confidence;
+    simulation.rawStable = signal.signalStable;
+    simulation.blinkTotal = signal.blinkCount;
+  }
   if (!signal || typeof signal !== "object" || !simulation.running || simulation.stopped) {
     return;
   }
@@ -187,6 +200,11 @@ function applyStatusPayload(status = {}) {
   }
 
   if (status.type === "started") {
+    if (simulation.awaitingStart) {
+      simulation.awaitingStart = false;
+      simulation.startedAt = performance.now();
+      simulation.elapsedSeconds = 0;
+    }
     simulation.running = true;
     simulation.stopped = false;
     simulation.usingBridge = true;
@@ -198,6 +216,8 @@ function applyStatusPayload(status = {}) {
     if (typeof status.hint === "string") {
       simulation.bridgeError = status.hint.trim();
     }
+  } else if (status.type === "stopped" && (simulation.paused || simulation.pausedBridge)) {
+    simulation.usingBridge = false;
   } else if (status.type === "stopped") {
     simulation.stopped = true;
     simulation.running = false;
@@ -298,14 +318,14 @@ async function handleStart() {
   }
 
 function tick() {
-  if (!simulation.running || simulation.stopped || simulation.paused) {
+  if (!simulation.running || simulation.stopped || simulation.paused || simulation.awaitingStart) {
     return;
   }
 
   simulation.elapsedSeconds =
     (performance.now() - simulation.startedAt) / 1000;
 
-  if (!simulation.usingBridge) {
+  if (!simulation.usingBridge && !hasRealBridge) {
     simulation.signalStable = simulation.elapsedSeconds >= 2;
     const elapsed = simulation.elapsedSeconds;
     simulation.breathPhase = (Math.sin(elapsed * 1.8) + 1) / 2;

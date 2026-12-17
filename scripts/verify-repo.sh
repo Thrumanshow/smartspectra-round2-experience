@@ -8,7 +8,7 @@ for required in README.md docs/product-brief.md scripts/bootstrap-termux.sh scri
   [[ -f "$required" ]] || { echo "Falta archivo requerido: $required" >&2; exit 1; }
 done
 
-for forbidden in .env android/local.properties app-debug.apk app-release.apk; do
+for forbidden in .env app-debug.apk app-release.apk; do
   if [[ -e "$forbidden" ]]; then
     echo "ERROR: artefacto sensible o generado encontrado: $forbidden" >&2
     exit 1

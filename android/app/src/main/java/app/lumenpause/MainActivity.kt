@@ -354,15 +354,13 @@ class MainActivity : ComponentActivity() {
         if (!sessionActive) return
         sessionActive = false
         mapper.reset()
-        preview.visibility = if (error == null) View.GONE else View.VISIBLE
+        preview.visibility = View.GONE
 
+        // La camara se apaga siempre al terminar, tambien despues de un error.
         lifecycleScope.launch {
-            when (sdk.processingStatus.value) {
-                ProcessingStatus.RUNNING,
-                ProcessingStatus.STARTING,
-                ProcessingStatus.STOPPING -> runCatching { sdk.stop() }
-                else -> Unit
-            }
+            val failed = sdk.processingStatus.value == ProcessingStatus.ERROR
+            runCatching { sdk.stop() }
+            if (failed) runCatching { sdk.reset() }
         }
 
         if (error != null) emitStatus("error", message = error)
