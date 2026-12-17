@@ -1,11 +1,12 @@
 package app.lumenpause
 
+import android.os.SystemClock
 import com.presagetech.smartspectra.proto.MetricsProto
 import org.json.JSONObject
 
 private const val WINDOW_MICROS = 8_000_000L
+private const val BLINK_HOLD_MS = 1_200L
 
-/** Convierte las métricas del SDK en la señal que entiende la interfaz web. */
 class SignalMapper {
     private data class Sample(val timestamp: Long, val value: Float)
 
@@ -13,10 +14,19 @@ class SignalMapper {
     private var lastTraceTimestamp = 0L
     private var rate: MetricsProto.MeasurementWithConfidence? = null
 
+    private var lastBlinkTimestamp = 0L
+    private var blinkWasOn = false
+    private var blinkCount = 0
+    private var lastBlinkAtMs = 0L
+
     fun reset() {
         trace.clear()
         lastTraceTimestamp = 0L
         rate = null
+        lastBlinkTimestamp = 0L
+        blinkWasOn = false
+        blinkCount = 0
+        lastBlinkAtMs = 0L
     }
 
     private fun finite(value: Float?): Double =
@@ -50,10 +60,20 @@ class SignalMapper {
             if (high - low > 1e-6f) ((current - low) / (high - low)).coerceIn(0f, 1f) else 0.5f
         }
 
-        val blinking = metrics.face.blinkingList
-            .filter { it.timestamp > 0L }
-            .maxByOrNull { it.timestamp }
-            ?.detected == true
+        metrics.face.blinkingList
+            .filter { it.timestamp > lastBlinkTimestamp }
+            .sortedBy { it.timestamp }
+            .forEach { sample ->
+                if (sample.detected && !blinkWasOn) {
+                    blinkCount += 1
+                    lastBlinkAtMs = SystemClock.elapsedRealtime()
+                }
+                blinkWasOn = sample.detected
+                lastBlinkTimestamp = sample.timestamp
+            }
+
+        val blinking = lastBlinkAtMs != 0L &&
+            SystemClock.elapsedRealtime() - lastBlinkAtMs < BLINK_HOLD_MS
 
         val current = rate
         val stable = current != null && current.stable && finite(current.confidence) > 0.0
@@ -62,6 +82,7 @@ class SignalMapper {
             .put("signalStable", stable)
             .put("breathPhase", phase.toDouble())
             .put("blinkDetected", blinking)
+            .put("blinkCount", blinkCount)
             .put("breathingRate", finite(current?.value))
             .put("confidence", finite(current?.confidence))
             .put("source", "smartspectra")

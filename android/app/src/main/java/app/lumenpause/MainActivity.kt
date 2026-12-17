@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
 import android.text.InputType
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -28,6 +29,9 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.presagetech.smartspectra.CameraSelection
 import com.presagetech.smartspectra.ProcessingStatus
+import com.presagetech.smartspectra.SmartSpectraError
+import com.presagetech.smartspectra.SmartSpectraException
+import com.presagetech.smartspectra.proto.MetricTypesProto.MetricType
 import com.presagetech.smartspectra.SmartSpectraConfig
 import com.presagetech.smartspectra.SmartSpectraSdk
 import com.presagetech.smartspectra.ValidationCode
@@ -75,6 +79,22 @@ private fun hintFor(code: ValidationCode): String = when (code) {
     ValidationCode.FACE_NOT_FORWARD -> "Mira de frente a la cámara."
 }
 
+private fun friendlyError(error: SmartSpectraError): String = when (error.code) {
+    SmartSpectraError.Code.AUTHENTICATION_FAILED ->
+        "La clave de Presage no fue aceptada. Usa Olvidar mi clave de Presage y pega una clave valida."
+    SmartSpectraError.Code.CREDIT_EXHAUSTED ->
+        "Se agotaron los creditos de tu cuenta de Presage."
+    SmartSpectraError.Code.NETWORK_ERROR ->
+        "No hay conexion con Presage. Revisa tu internet o prueba un DNS privado."
+    SmartSpectraError.Code.SERVER_ERROR ->
+        "El servidor de Presage no respondio. Intenta de nuevo en un momento."
+    SmartSpectraError.Code.INPUT_UNAVAILABLE ->
+        "La camara frontal no esta disponible. Cierra otras apps que la usen."
+    SmartSpectraError.Code.PROCESSING_FAILED ->
+        "SmartSpectra no pudo procesar la imagen. Apoya el telefono y mejora la luz."
+    else -> "Error de SmartSpectra (${error.code})."
+}
+
 class MainActivity : ComponentActivity() {
     private val sdk by lazy { SmartSpectraSdk.shared }
     private val mapper = SignalMapper()
@@ -93,6 +113,14 @@ class MainActivity : ComponentActivity() {
             } else {
                 emitFailure("Permiso de cámara denegado. La cámara no se activó.")
             }
+        }
+    }
+
+    private val notifPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        runOnUiThread {
+            if (!granted) emitStatus("validation", hint = "Notificaciones desactivadas: no avisaremos de la proxima pausa.")
         }
     }
 
@@ -126,6 +154,14 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        NotificationsHelper.ensureChannel(this)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", ModuleAwareAssets(this))
@@ -174,7 +210,7 @@ class MainActivity : ComponentActivity() {
         )
         root.addView(
             preview,
-            FrameLayout.LayoutParams(dp(108), dp(144), Gravity.TOP or Gravity.END).apply {
+            FrameLayout.LayoutParams(dp(160), dp(214), Gravity.TOP or Gravity.END).apply {
                 topMargin = dp(12)
                 marginEnd = dp(12)
             }
@@ -193,6 +229,7 @@ class MainActivity : ComponentActivity() {
 
         setContentView(root)
         observeSdk()
+        installSdkLogger()
         webView.loadUrl("$ORIGIN/assets/sandbox/index.html")
     }
 
@@ -220,6 +257,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun installSdkLogger() {
+        sdk.metrics.observe(this) { m ->
+            if (m != null) android.util.Log.d("LumenSDK", "metrics breathing=" + m.breathing.rateList.size + " blink=" + m.face.blinkingList.size)
+        }
+        sdk.validationStatus.observe(this) { st ->
+            if (st != null) android.util.Log.i("LumenSDK", "validation code=" + st.code)
+        }
+        sdk.error.observe(this) { e ->
+            if (e != null) android.util.Log.e("LumenSDK", "ERROR code=" + e.code + " detail=" + e)
+        }
+        sdk.processingStatus.observe(this) { ps ->
+            android.util.Log.i("LumenSDK", "processingStatus=" + ps)
+        }
+    }
+
     private fun observeSdk() {
         sdk.metrics.observe(this) { metrics ->
             if (metrics != null && sessionActive) {
@@ -235,7 +287,7 @@ class MainActivity : ComponentActivity() {
 
         sdk.error.observe(this) { error ->
             if (error != null && sessionActive) {
-                finishSession("Error de SmartSpectra: ${error.message}")
+                finishSession(friendlyError(error))
             }
         }
 
@@ -282,13 +334,19 @@ class MainActivity : ComponentActivity() {
         sdk.config.enableTelemetry = false
         sdk.config.imageOutputEnabled = false
         sdk.config.requestedMetrics =
-            SmartSpectraConfig.breathingMetrics + SmartSpectraConfig.faceMetrics
+            (SmartSpectraConfig.breathingMetrics + SmartSpectraConfig.faceMetrics + MetricType.BLINKING).distinct()
         sdk.config.previewSurfaceProvider = preview.surfaceProvider
         sdk.useCamera(CameraSelection.Front)
 
         lifecycleScope.launch {
-            runCatching { sdk.start() }
-                .onFailure { finishSession("No se pudo iniciar SmartSpectra: ${it.message}") }
+            android.util.Log.i("LumenSDK", "calling sdk.start() keyLen=" + (key?.length ?: 0)); runCatching { sdk.start() }
+                .onFailure {
+                    android.util.Log.e("LumenSDK", "sdk.start() threw: " + it); val coded = (it as? SmartSpectraException)?.error
+                    finishSession(
+                        if (coded != null) friendlyError(coded)
+                        else "No se pudo iniciar SmartSpectra: ${it.message}"
+                    )
+                }
         }
     }
 
@@ -296,7 +354,7 @@ class MainActivity : ComponentActivity() {
         if (!sessionActive) return
         sessionActive = false
         mapper.reset()
-        preview.visibility = View.GONE
+        preview.visibility = if (error == null) View.GONE else View.VISIBLE
 
         lifecycleScope.launch {
             when (sdk.processingStatus.value) {

@@ -313,6 +313,9 @@ function tick() {
   }
 
   if (simulation.elapsedSeconds >= 90) {
+    if (hasRealBridge && simulation.usingBridge) {
+      bridge.stop().catch(() => {});
+    }
     simulation.stopped = true;
     simulation.running = false;
   }
