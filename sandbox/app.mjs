@@ -49,6 +49,7 @@ const simulation = {
   blinkDetected: false,
   signalStable: false,
   breathingRate: 0,
+  lastBreathingRate: 0,
   usingBridge: false,
   bridgeError: ""
 };
@@ -117,17 +118,16 @@ function render() {
     ui.status.textContent = "Pausa detenida";
     ui.message.textContent = "Puedes continuar o detener la experiencia.";
     ui.dot.className = "status-dot paused";
-    ui.breath.textContent = "--";
+    ui.breath.textContent = simulation.lastBreathingRate > 0 ? `${Math.round(simulation.lastBreathingRate)} ciclos/min` : "--";
   } else {
     ui.status.textContent = "Pausa finalizada";
     ui.message.textContent = simulation.fatalError || "La pausa terminó. Tú decides cuándo volver.";
     ui.dot.className = "status-dot finished";
-    ui.breath.textContent = "--";
+    ui.breath.textContent = simulation.lastBreathingRate > 0 ? `${Math.round(simulation.lastBreathingRate)} ciclos/min` : "--";
   }
 
-  ui.blink.textContent = simulation.blinkDetected
-    ? "detectado"
-    : "sin evento";
+  const blinkTotal = Number(simulation.blinkTotal || 0);
+  ui.blink.textContent = simulation.blinkDetected ? (blinkTotal > 0 ? `detectado (${blinkTotal})` : "detectado") : (blinkTotal > 0 ? `${blinkTotal} eventos` : "sin evento");
 
   ui.start.disabled = !ui.consent.checked || simulation.running;
   ui.pause.disabled = !simulation.running || simulation.stopped;
@@ -181,6 +181,7 @@ function applySignalPayload(signal = {}) {
 
   if (typeof signal.breathingRate === "number" && Number.isFinite(signal.breathingRate) && signal.breathingRate >= 0) {
     simulation.breathingRate = signal.breathingRate;
+      if (signal.breathingRate > 0) simulation.lastBreathingRate = signal.breathingRate;
   }
 
   if (typeof signal.elapsedSeconds === "number" && Number.isFinite(signal.elapsedSeconds)) {
