@@ -8,6 +8,7 @@ private const val WINDOW_MICROS = 8_000_000L
 private const val MIN_TRACE_SAMPLES = 4
 private const val MIN_TRACE_SPAN = 1e-3f
 private const val BLINK_HOLD_MS = 1_200L
+private const val MIN_BLINK_INTERVAL_MS = 250L
 private const val TIMESTAMP_RESET_TOLERANCE_MICROS = 2_000_000L
 
 class SignalMapper {
@@ -21,6 +22,7 @@ class SignalMapper {
     private var blinkWasOn = false
     private var blinkCount = 0
     private var lastBlinkAtMs = 0L
+    private var lastAcceptedBlinkAtMs = 0L
 
     fun reset() {
         trace.clear()
@@ -30,6 +32,7 @@ class SignalMapper {
         blinkWasOn = false
         blinkCount = 0
         lastBlinkAtMs = 0L
+        lastAcceptedBlinkAtMs = 0L
     }
 
     private fun finite(value: Float?): Double =
@@ -98,8 +101,16 @@ class SignalMapper {
             .filter { it.timestamp > lastBlinkTimestamp }
             .forEach { sample ->
                 if (sample.detected && !blinkWasOn) {
-                    blinkCount += 1
-                    lastBlinkAtMs = nowMs
+                    val elapsedMs = if (lastAcceptedBlinkAtMs == 0L) {
+                        Long.MAX_VALUE
+                    } else {
+                        nowMs - lastAcceptedBlinkAtMs
+                    }
+                    if (elapsedMs >= MIN_BLINK_INTERVAL_MS) {
+                        blinkCount += 1
+                        lastBlinkAtMs = nowMs
+                        lastAcceptedBlinkAtMs = nowMs
+                    }
                 }
                 blinkWasOn = sample.detected
                 lastBlinkTimestamp = sample.timestamp
