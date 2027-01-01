@@ -68,7 +68,18 @@ During a reported **90-second** development validation session:
 | Blink detection | Edge detection |
 | Sample processing | Rolling-window behavior |
 
-*These are development observations, not clinical measurements or guarantees across devices.*
+*These are development observations, not clinical measurements or guarantees across devices.
+
+<!-- LUMEN_90S_DETAILS -->
+<details>
+<summary>90s telemetry reconciliation &amp; SDK scope (click to expand)</summary>
+
+- **90s run (`evidence/run_20270101_90s_estable.md`):** `523` samples, rate `22.4`, confidence `84.34`, `estable: si`, `22 ciclos/min`, `3` blinks, `Tempo: 0` (reconciles the earlier `900` / `88.80` note above).
+- **Isolation:** Test flavor `app.lumenpause.pruebas` (`[2cb08b4e]`); production `app.lumenpause` (`0.1.3`, `versionCode=5`) untouched.
+- **Scope:** Standalone Presage SmartSpectra challenge APK only; LBH/EBH stays strictly separate outside this repo.
+
+</details>
+*
 
 ### Runtime Resilience
 Lumen Pause monitors camera frame stability and surfaces a performance advisory when background load affects capture performance (e.g., *«Camera running slow. Close other apps.»*), rather than silently allowing degraded capture.
