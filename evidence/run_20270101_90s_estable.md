@@ -1,0 +1,3 @@
+- **Duration:** 90 s (`Estado interno: finalizado`, `permiso_camara=granted`, `Movimiento interno: quieto`, `aviso: ninguno`)
+- **UI metrics:** Respiration `22 ciclos/min`, Blinks `3 eventos`
+- **SmartSpectra SDK signal:** `523` samples, rate `22.4`, confidence `84.34`, `estable: si`, blinks `3`, contrast `0.8`, `Tempo: 0` (unpopulated/zero in current bridge build)
