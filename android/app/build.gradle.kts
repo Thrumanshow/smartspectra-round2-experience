@@ -1,3 +1,7 @@
+
+// LUMEN_VERSION_OVERRIDE
+val lumenVersionCode = (providers.gradleProperty("LUMEN_VERSION_CODE").orNull)?.toIntOrNull()
+val lumenVersionName = providers.gradleProperty("LUMEN_VERSION_NAME").orNull
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -14,8 +18,8 @@ android {
         applicationId = "app.lumenpause"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = lumenVersionCode ?: 4
+        versionName = lumenVersionName ?: "0.1.2"
     }
 
     compileOptions {

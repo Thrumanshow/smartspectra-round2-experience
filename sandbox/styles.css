@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  --bg: #07111f;
-  --panel: rgba(13, 30, 51, 0.86);
+  --bg: transparent;
+  --panel: rgba(7, 17, 31, 0.28);
   --line: rgba(160, 203, 255, 0.18);
   --text: #ecf5ff;
   --muted: #9db4cc;
@@ -20,8 +20,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 20% 10%, #17365a 0, transparent 34%),
-    radial-gradient(circle at 90% 80%, #172d52 0, transparent 30%),
+    radial-gradient(circle at 20% 10%, rgba(23, 54, 90, 0.14) 0, transparent 34%),
+    radial-gradient(circle at 90% 80%, rgba(23, 45, 82, 0.12) 0, transparent 30%),
     var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -115,7 +115,7 @@ h1 {
   margin: 24px 0;
   border: 1px solid var(--line);
   border-radius: 22px;
-  background: linear-gradient(145deg, #122d4d, #0b1a30);
+  background: rgba(7, 17, 31, 0.32);
   isolation: isolate;
 }
 
@@ -355,4 +355,132 @@ button.primary {
   .debug-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* EXISTING_HUD_BOTTOM_DOCK_V7 */
+html, body, .app-shell, .pause-card, .visual-scene {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  backdrop-filter: none !important;
+}
+.app-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px 14px;
+  pointer-events: none;
+}
+.hero, #product-statement, .visual-scene, .visual-scene .orb, #scene-message {
+  display: none;
+}
+.status-row, .metrics, .button-row, .debug-panel {
+  pointer-events: auto;
+}
+.metrics {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.metric, .status-row {
+  background: rgba(7, 17, 31, 0.55);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+.debug-panel {
+  max-height: 28vh;
+  overflow: auto;
+  background: rgba(7, 17, 31, 0.80);
+  border-radius: 14px;
+  padding: 6px 10px;
+}
+/* LOCK_HUD_V12_SAFE_BOTTOM */
+.app-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-end !important;
+  gap: 5px !important;
+  padding: 6px 8px calc(56px + env(safe-area-inset-bottom, 0px)) !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+}
+.status-row {
+  padding: 2px 8px !important;
+  font-size: 10px !important;
+  line-height: 1.15 !important;
+  width: fit-content !important;
+  border-radius: 999px !important;
+  pointer-events: auto !important;
+}
+.metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+  pointer-events: auto !important;
+}
+.metric {
+  min-width: 0 !important;
+  padding: 3px 6px !important;
+  border-radius: 7px !important;
+  overflow: hidden !important;
+}
+.metric-label {
+  font-size: 9px !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.metric strong,
+.metric span:not(.metric-label) {
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block !important;
+}
+.button-row {
+  gap: 4px !important;
+  pointer-events: auto !important;
+}
+.button-row button {
+  padding: 5px 8px !important;
+  font-size: 11px !important;
+  border-radius: 7px !important;
+}
+.debug-panel {
+  max-height: 26vh !important;
+  overflow-y: auto !important;
+  padding: 6px 9px !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  border-radius: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  pointer-events: auto !important;
+}
+.debug-panel summary {
+  font-size: 11px !important;
+  padding: 3px 0 !important;
+  cursor: pointer !important;
+}
+.debug-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  column-gap: 10px !important;
+  row-gap: 3px !important;
+  width: 100% !important;
+}
+.debug-grid > * {
+  min-width: 0 !important;
+  white-space: normal !important;
+  word-break: break-word !important;
 }

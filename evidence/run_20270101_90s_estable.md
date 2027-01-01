@@ -1,0 +1,4 @@
+- **Duration:** 90 s (`Estado interno: finalizado`, `permiso_camara=granted`, `Movimiento interno: quieto`, `aviso: ninguno`)
+- **UI metrics:** Respiration `22 ciclos/min`, Blinks `3 eventos`
+- **SmartSpectra SDK signal:** `523` samples, rate `22.4`, confidence `84.34`, `estable: si`, blinks `3`, contrast `0.8`, `Tempo: 0` (unpopulated/zero in current bridge build)
+- **Run reconciliation:** Supersedes the earlier `900` samples / `88.80` development note in `README.md` for final submission traceability; test flavor `app.lumenpause.pruebas` (`[2cb08b4e]`), production `app.lumenpause` untouched.

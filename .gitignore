@@ -40,3 +40,6 @@ android/app/build/
 android/local.properties
 _tmp/
 android/.lumen-runtime/
+.lumen_adb_target
+lumen-backups/
+*.log

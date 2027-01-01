@@ -1,0 +1,11 @@
+# Lumen Pause — Vinculacion SmartSpectra SDK Challenge (Round Two)
+- App: app.lumenpause (versionName=0.1.3, versionCode=5)
+- Dispositivo: Samsung Galaxy A16 (SM-A165M) via Termux + ADB
+- HEAD local: 59dac0a
+- Repos: Thrumanshow/smartspectra-round2-experience | Thrumanshow/lumen-round2-hud-bridge | Thrumanshow/android-apk
+- Privacidad: enableTelemetry=false, imageOutputEnabled=false, sin biometria cruda
+- Hashes de referencia:
+  - Snapshot 91acd1f (102627620 B): 9830e7517aa0ad1b2aa965d1b3c67316a792867990381aea0b6490aabae550d2
+  - Debug APK: a51d4e99e3693736b658aadfb84d8654675f0acaa501fc41ae6a883fa3f3774c
+  - Release v0.1.2: bcd0b935663adf6d7d20e53fd831d5714689799b90c397878b62cb8304715bfb
+- Remotos: GitHub (SSH) / Gitea local (http://127.0.0.1:3001)
