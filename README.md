@@ -68,7 +68,7 @@ During a reported **90-second** development validation session:
 | Blink detection | Edge detection |
 | Sample processing | Rolling-window behavior |
 
-*These are development observations, not clinical measurements or guarantees across devices.
+*These are development observations, not clinical measurements or guarantees across devices.*
 
 <!-- LUMEN_90S_DETAILS -->
 <details>
@@ -79,7 +79,6 @@ During a reported **90-second** development validation session:
 - **Scope:** Standalone Presage SmartSpectra challenge APK only; LBH/EBH stays strictly separate outside this repo.
 
 </details>
-*
 
 ### Runtime Resilience
 Lumen Pause monitors camera frame stability and surfaces a performance advisory when background load affects capture performance (e.g., *«Camera running slow. Close other apps.»*), rather than silently allowing degraded capture.
